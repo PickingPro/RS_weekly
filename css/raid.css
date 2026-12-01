@@ -32,7 +32,13 @@
 }
 
 /* レイドの追加メニュー */
-#raidBulkName, #raidAccountName, #raidBulkAccount {
+#raidAddPanel {
+  max-height: 60vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+#raidBulkName, #raidAccountName, #raidBulkAccount, #raidBossName {
   padding: 8px 12px;
   font-size: .92rem;
   color: var(--text);
@@ -41,7 +47,7 @@
   border-radius: 8px;
   outline: none;
 }
-#raidBulkName, #raidAccountName {
+#raidBulkName, #raidAccountName, #raidBossName {
   flex: 1 1 200px;
   min-width: 140px;
   max-width: 320px;
@@ -61,14 +67,9 @@
   max-width: 220px;
   cursor: pointer;
 }
-#raidBulkName:focus, #raidAccountName:focus, #raidBulkAccount:focus { border-color: var(--accent); }
-#raidBulkName::placeholder, #raidAccountName::placeholder { color: var(--muted); }
-#raidBulkTargets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-#raidBulkAdd, #raidAccountAdd {
+#raidBulkName:focus, #raidAccountName:focus, #raidBulkAccount:focus, #raidBossName:focus { border-color: var(--accent); }
+#raidBulkName::placeholder, #raidAccountName::placeholder, #raidBossName::placeholder { color: var(--muted); }
+#raidBulkAdd, #raidAccountAdd, #raidBossAdd {
   cursor: pointer;
   border: none;
   padding: 8px 18px;
@@ -78,75 +79,174 @@
   color: #fff;
   white-space: nowrap;
 }
-#raidBulkAdd { background: linear-gradient(135deg, #3f7bf5, #5a4df0); }
+#raidBulkAdd, #raidBossAdd { background: linear-gradient(135deg, #3f7bf5, #5a4df0); }
 #raidAccountAdd { background: linear-gradient(135deg, #2fb67c, #1f8f9a); }
-#raidBulkAdd:hover, #raidAccountAdd:hover { filter: brightness(1.1); }
+#raidBulkAdd:hover, #raidAccountAdd:hover, #raidBossAdd:hover { filter: brightness(1.1); }
 
-/* レイドのセクション配置(週課と同じ2列) */
-#raidSections {
+/* ボス一覧(ドラッグで並べ替え) */
+.boss-line { align-items: flex-start; }
+.boss-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 260px;
+  max-width: 420px;
+}
+.boss-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  background: var(--card);
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 8px;
+}
+.boss-item.dragging { opacity: .3; }
+.boss-item.drop-before { box-shadow: 0 -3px 0 0 #fff; }
+.boss-item.drop-after { box-shadow: 0 3px 0 0 #fff; }
+.boss-handle {
+  flex: none;
+  align-self: stretch;
+  width: 10px;
+  min-height: 22px;
+  border-radius: 5px;
+  background: radial-gradient(rgba(0,0,0,.5) 1px, transparent 1.6px) center / 5px 6px, #9aa3c7;
+  cursor: grab;
+}
+.boss-handle:active { cursor: grabbing; }
+.boss-name {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  font-size: .88rem;
+  color: var(--text);
+  background: rgba(0,0,0,.25);
+  border: 1px solid rgba(255,255,255,.15);
+  border-radius: 6px;
+  outline: none;
+}
+.boss-name:focus { border-color: var(--accent); }
+.boss-name[readonly] { background: transparent; border-color: transparent; cursor: default; }
+.boss-fixed { font-size: .68rem; color: var(--muted); white-space: nowrap; }
+
+/* 今日の申込 */
+.slots {
+  --c: #3fa9f5;
+  padding: 16px 18px 18px;
+  background: var(--bg2);
+  border: 2px solid var(--c);
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25), inset 0 0 40px color-mix(in srgb, var(--c) 8%, transparent);
+}
+.slots-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-bottom: 14px;
+}
+.slots-head h2 { margin: 0; font-size: 1.15rem; color: var(--c); }
+.slots-note { font-size: .78rem; color: var(--muted); }
+#raidSlotsClear {
+  margin-left: auto;
+  cursor: pointer;
+  padding: 7px 16px;
+  font-size: .85rem;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(135deg, #e0463c, #b82d4a);
+  border: none;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+#raidSlotsClear:hover { filter: brightness(1.12); }
+#raidSlotList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.slot-account {
+  padding: 10px 12px 6px;
+  background: rgba(0,0,0,.18);
+  border: 1px solid color-mix(in srgb, var(--c) 40%, transparent);
+  border-radius: 10px;
+  min-width: 0;
+}
+.slot-account-title { margin: 0 0 6px; font-size: .95rem; font-weight: 700; }
+.slot-row {
+  display: grid;
+  grid-template-columns: minmax(3em, 8em) 7.6em minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px dashed rgba(255,255,255,.1);
+}
+.slot-name { font-size: .88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slot-select {
+  padding: 5px 6px;
+  font-size: .85rem;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid rgba(255,255,255,.15);
+  border-radius: 6px;
+  outline: none;
+  cursor: pointer;
+}
+.slot-select:focus { border-color: var(--c); }
+.slot-text { font-size: .85rem; font-weight: 700; color: var(--c); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.slot-row.old .slot-text, .slot-row.old .slot-select { opacity: .45; }
+.slot-row.old .slot-text { font-weight: 400; }
+
+/* レイドのアカウントセクション(週課と同じ2列) */
+#raidView { margin-top: 0; }
+#raidAccounts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 24px;
   align-items: start;
 }
 @media (max-width: 900px) {
-  #raidSections { grid-template-columns: minmax(0, 1fr); }
+  #raidAccounts { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* 必須セクションも「ソメル・ノチェス」が収まるよう、見出しの幅を広げて折り返し可能にする */
-#raidSections .section-head:has(.section-name.fixed) { flex-wrap: wrap; }
-#raidSections .section-head:has(.section-name.fixed) .section-name {
-  flex: 0 1 13.5em;
-  min-width: 100px;
-}
-
-#raidAddSection {
-  cursor: pointer;
-  width: 64px; height: 64px;
-  border-radius: 50%;
-  border: 2px dashed rgba(255,255,255,.3);
-  background: transparent;
-  color: var(--muted);
-  font-size: 2rem;
-  line-height: 1;
-  transition: all .15s;
-}
-#raidAddSection:hover { color: #fff; border-color: #fff; background: rgba(255,255,255,.06); transform: scale(1.06); }
-
-/* レイドのキャラ(名前 + 0〜3のカウンター) */
-.rchars {
+/* キャラカード(ボスごとのカウンター) */
+.rcards {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px 8px;
-  min-height: 40px;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px 10px;
 }
-@media (max-width: 720px) {
-  .rchars { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-.rchar {
+.rcard {
   position: relative;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  padding: 7px 8px;
+  padding: 8px 10px 6px;
   background: var(--card);
   border: 1px solid rgba(255,255,255,.07);
-  border-radius: 8px;
-  transition: background .15s, border-color .15s;
+  border-radius: 10px;
 }
-.rchar.max {
-  background: color-mix(in srgb, var(--c) 14%, var(--card));
-  border-color: color-mix(in srgb, var(--c) 55%, transparent);
+.rcard-top { margin-bottom: 4px; }
+.rcard .char-name { cursor: default; font-weight: 700; }
+.rcard:hover .char-actions, .rcard:focus-within .char-actions {
+  opacity: 1;
+  pointer-events: auto;
 }
-.rchar .char-name { cursor: default; }
-.rchar-ctl {
-  display: flex;
+.rboss {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 4px;
-  flex: none;
+  gap: 6px;
+  padding: 3px 0;
+  border-top: 1px dashed rgba(255,255,255,.1);
 }
-.rchar-btn {
+.rboss-label {
+  font-size: .8rem;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rboss.max .rboss-label { color: var(--text); }
+.rboss-ctl { display: flex; align-items: center; gap: 4px; }
+.rbtn {
   width: 24px;
   height: 24px;
   padding: 0;
@@ -159,21 +259,22 @@
   border-radius: 6px;
   cursor: pointer;
 }
-.rchar-btn:hover:not(:disabled) { background: var(--c); color: #111; }
-.rchar-btn:disabled { opacity: .3; cursor: default; }
-.rchar-n {
+.rbtn:hover:not(:disabled) { background: var(--c); color: #111; }
+.rbtn:disabled { opacity: .3; cursor: default; }
+.rboss-n {
   min-width: 1.4em;
   text-align: center;
   font-size: 1rem;
   font-weight: 700;
-  color: var(--c);
+  color: var(--text);
   font-variant-numeric: tabular-nums;
 }
-.rchar:hover .char-actions, .rchar:focus-within .char-actions {
-  opacity: 1;
-  pointer-events: auto;
-}
+.rboss.max .rboss-n { color: var(--c); }
+
+.raid-empty-hint { margin: 4px 2px; color: var(--muted); font-size: .85rem; }
 
 @media (max-width: 720px) {
   #switchBtn { padding: 8px 12px; font-size: .82rem; }
+  .slot-row { grid-template-columns: minmax(3em, 6em) 7.2em minmax(0, 1fr); gap: 6px; }
+  .slots { padding: 12px 10px 14px; }
 }
