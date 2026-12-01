@@ -54,12 +54,20 @@
       <span class="bulk-title">キャラ一括追加</span>
       <textarea id="raidBulkName" rows="1" wrap="soft" spellcheck="false" placeholder="キャラ名を入力(スペース・改行区切りで複数追加できます)"></textarea>
       <select id="raidBulkAccount" title="追加先アカウント" aria-label="追加先アカウント"></select>
-      <div id="raidBulkTargets"></div>
       <button id="raidBulkAdd" type="button">キャラ追加</button>
       <div class="io-buttons">
         <button id="raidExportBtn" class="btn-io" type="button" title="週課とレイドのデータをJSONファイルに書き出します">エクスポート</button>
         <button id="raidImportBtn" class="btn-io" type="button" title="エクスポートしたJSONファイルを読み込みます">インポート</button>
       </div>
+    </div>
+    <div class="bulk-line">
+      <span class="bulk-title">ボス追加</span>
+      <input id="raidBossName" type="text" placeholder="ボス名を入力" autocomplete="off">
+      <button id="raidBossAdd" type="button">ボス追加</button>
+    </div>
+    <div class="bulk-line boss-line">
+      <span class="bulk-title">ボス一覧</span>
+      <div id="raidBossList" class="boss-list"></div>
     </div>
   </div>
 </header>
@@ -90,10 +98,15 @@
 
 <!-- レイドページ -->
 <main id="raidView" hidden>
-  <div id="raidSections"></div>
-  <div class="section-add-row">
-    <button id="raidAddSection" type="button" title="セクションを追加">+</button>
-  </div>
+  <section class="slots" id="raidSlots">
+    <div class="slots-head">
+      <h2>今日の申込</h2>
+      <span class="slots-note">キャラごとに申し込んだ枠を記録します(カウントとは連動しません)</span>
+      <button id="raidSlotsClear" type="button" title="申込の記録だけを消します(カウントは消えません)">申込をクリア</button>
+    </div>
+    <div id="raidSlotList"></div>
+  </section>
+  <div id="raidAccounts"></div>
 </main>
 
 <input id="importFile" type="file" accept=".json,application/json" hidden>
@@ -181,10 +194,11 @@
       <h3>8. レイド</h3>
       <ul>
         <li>ヘッダーの「レイド」ボタンでレイドのページに切り替わり、「週課」ボタンで戻ります。</li>
-        <li>レイドのアカウント・キャラは、週課とは別に管理します。登録は、レイド側の「追加メニュー」から行います。</li>
-        <li>骸骨王・ドラゴート・ソメル・ノチェス・ケルベロスは固定です。「+」でセクションを追加できます。</li>
-        <li>キャラごとの「−」「+」で、0〜3の数を増減できます。</li>
-        <li>レイドの「クリア」は、全キャラのカウントを0に戻します。確認後、5秒間だけ「元に戻す」で取り消せます。月初のリセットにお使いください。</li>
+        <li>レイドのアカウント・キャラは、週課とは別に管理します。登録は、レイド側の「追加メニュー」から行います。キャラはアカウントに直接追加します。</li>
+        <li>アカウントごとのセクションの中に、キャラのカードが並びます。カードのボスごとの「−」「+」で、0〜3の回数を増減できます。</li>
+        <li>ボスは「追加メニュー」の「ボス追加」「ボス一覧」で管理します。追加・削除・名称変更・並べ替え(左端の帯をドラッグ)の内容は、すべてのカードに反映されます。骸骨王・ドラゴート・ソメル・ノチェス・ケルベロスは固定です。</li>
+        <li>最上部の「今日の申込」では、キャラごとに申し込んだ枠(00:10、01:00〜23:00)を選んで記録します。日付は選んだ日が自動で入り、昨日以前の記録は薄く表示されます。日付が変わっても自動では消えません。</li>
+        <li>右上の「クリア」は全キャラの回数を0に戻します(月初のリセット用)。「申込をクリア」は申込の記録だけを消します。どちらも確認後、5秒間だけ「元に戻す」で取り消せます。</li>
       </ul>
     </div>
     <div class="dialog-actions">
