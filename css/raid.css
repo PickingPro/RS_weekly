@@ -223,8 +223,22 @@
   border: 1px solid rgba(255,255,255,.07);
   border-radius: 10px;
 }
-.rcard-top { margin-bottom: 4px; }
+.rcard-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
 .rcard .char-name { cursor: default; font-weight: 700; }
+/* キャラごとのクリア数 */
+.rcard-total {
+  flex: none;
+  font-size: .78rem;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.rcard.full .rcard-total { color: var(--c); font-weight: 700; }
 .rcard:hover .char-actions, .rcard:focus-within .char-actions {
   opacity: 1;
   pointer-events: auto;

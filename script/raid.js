@@ -46,6 +46,16 @@
   }
   function cnt(c, b) { return c.counts[b.id] || 0; }
 
+  // キャラごとのクリア数(全ボスの回数の合計)
+  function charTotal(c) {
+    var t = 0;
+    RS.raid.bosses.forEach(function (b) { t += cnt(c, b); });
+    return t;
+  }
+  function totalText(c) {
+    return "クリア " + charTotal(c) + " / " + RS.raid.bosses.length * MAX;
+  }
+
   /* ================= データ ================= */
   RS.normalizeRaid = function (d) {
     // 旧形式(セクション別)のデータは引き継がず、初期状態から始める
@@ -123,26 +133,23 @@
     return RS.normalizeRaid({ bosses: [], accounts: [], chars: [], slots: {} });
   };
 
-  /* ================= 集計・完了表示 ================= */
-  function refreshRaidProgress() {
+  /* ================= キャラごとのクリア数の表示更新 ================= */
+  function refreshCharTotal(card, c) {
+    var t = card.querySelector(".rcard-total");
+    if (t) t.textContent = totalText(c);
     var bosses = RS.raid.bosses;
-    var list = document.querySelectorAll("#raidAccounts .section");
-    for (var i = 0; i < list.length; i++) {
-      var box = list[i];
-      var chars = charsOf(box.dataset.racc);
-      var total = 0;
-      var full = true;
-      chars.forEach(function (c) {
-        bosses.forEach(function (b) {
-          var n = cnt(c, b);
-          total += n;
-          if (n < MAX) full = false;
-        });
-      });
-      var done = chars.length > 0 && bosses.length > 0 && full;
-      box.querySelector(".section-progress").textContent = total + " / " + chars.length * bosses.length * MAX;
-      box.querySelector(".section-status").textContent = done ? "完了" : "未完了";
-      box.classList.toggle("complete", done);
+    card.classList.toggle("full", bosses.length > 0 && charTotal(c) === bosses.length * MAX);
+  }
+
+  // 全カードのクリア数を更新(ボスの増減後など)
+  function refreshAllTotals() {
+    var cards = document.querySelectorAll("#raidAccounts .rcard");
+    for (var i = 0; i < cards.length; i++) {
+      var c = null;
+      for (var j = 0; j < RS.raid.chars.length; j++) {
+        if (RS.raid.chars[j].id === cards[i].dataset.cid) { c = RS.raid.chars[j]; break; }
+      }
+      if (c) refreshCharTotal(cards[i], c);
     }
   }
 
@@ -393,7 +400,6 @@
     var box = $("raidSlotList");
     box.innerHTML = "";
     var any = false;
-    var t = today();
 
     RS.raid.accounts.forEach(function (a) {
       var list = charsOf(a.id);
@@ -487,7 +493,7 @@
   }
 
   /* ================= アカウントセクション・キャラカード ================= */
-  function buildBossRow(c, b) {
+  function buildBossRow(c, b, card) {
     var row = el("div", "rboss");
 
     var label = el("span", "rboss-label", b.name);
@@ -517,7 +523,7 @@
       if (v === cur) return;
       if (v === 0) delete c.counts[b.id]; else c.counts[b.id] = v;
       upd();
-      refreshRaidProgress();
+      refreshCharTotal(card, c);
       RS.saveRaid();
     }
     minus.addEventListener("click", function () { step(-1); });
@@ -534,6 +540,7 @@
 
   function buildCard(c) {
     var card = el("div", "rcard");
+    card.dataset.cid = c.id;
 
     var top = el("div", "rcard-top");
     var nm = el("input", "char-name");
@@ -542,6 +549,7 @@
     nm.readOnly = true;
     nm.tabIndex = -1;
     top.appendChild(nm);
+    top.appendChild(el("span", "rcard-total"));   // キャラごとのクリア数
     card.appendChild(top);
 
     var actions = el("div", "char-actions");
@@ -557,7 +565,8 @@
     actions.appendChild(del);
     card.appendChild(actions);
 
-    RS.raid.bosses.forEach(function (b) { card.appendChild(buildBossRow(c, b)); });
+    RS.raid.bosses.forEach(function (b) { card.appendChild(buildBossRow(c, b, card)); });
+    refreshCharTotal(card, c);
     return card;
   }
 
@@ -575,9 +584,8 @@
       box.dataset.racc = a.id;
       box.style.setProperty("--c", RS.COLORS[i % RS.COLORS.length]);
 
+      // 見出しはアカウント名のみ(合計・完了表示は無し)
       var head = el("div", "section-head");
-      head.appendChild(el("span", "section-status", "未完了"));
-
       var an = el("input", "section-name");
       an.type = "text";
       an.value = a.name;
@@ -589,8 +597,6 @@
         RS.saveRaid();
       });
       head.appendChild(an);
-
-      head.appendChild(el("span", "section-progress"));
       box.appendChild(head);
 
       var grid = el("div", "rcards");
@@ -609,7 +615,7 @@
     renderAccountSelect();
     renderSlots();
     renderAccounts();
-    refreshRaidProgress();
+    refreshAllTotals();
     RS.fitAll();
   };
 
