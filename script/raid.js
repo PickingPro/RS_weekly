@@ -7,6 +7,9 @@
   var $ = RS.$, el = RS.el, uid = RS.uid;
 
   var MAX = 3;
+  var NOTIFY_LEAD_MIN = 4;                 // 枠の何分前に通知するか
+  var NOTIFY_KEY = "raidNotify";           // 通知のオン・オフ(IndexedDBの別キー)
+  var NOTIFY_CHECK_MS = 10000;             // 確認の間隔
 
   // 必須ボス(削除不可・名称固定)。idはkeyと同じにする
   var REQ = [
@@ -23,6 +26,10 @@
   RS.raid = null;              // { accounts, bosses, chars, slots }
   RS.raidBulkAccountId = "";   // キャラ追加先のアカウント
   RS.bossDrag = null;          // ボスのドラッグ中の情報 { id }
+  RS.raidNotifyOn = false;     // 通知のオン・オフ(保存する)
+
+  var notified = {};           // 通知済みの「日付|枠」(画面を開いている間だけ保持)
+  var notifyTimer = null;
 
   /* ================= 共通 ================= */
   function today() {
@@ -492,6 +499,117 @@
     });
   }
 
+  /* ================= 申込の通知(枠の4分前・音なし) ================= */
+  function paintNotifyBtn() {
+    var b = $("raidNotifyBtn");
+    b.textContent = "通知: " + (RS.raidNotifyOn ? "オン" : "オフ");
+    b.classList.toggle("on", RS.raidNotifyOn);
+    b.title = "申込の枠の" + NOTIFY_LEAD_MIN + "分前に通知します(ページを開いている間のみ)";
+  }
+
+  function saveNotifySetting() {
+    if (!RS.db) return;
+    RS.idbRun("readwrite", function (s) { return s.put(RS.raidNotifyOn, NOTIFY_KEY); }).catch(function (e) { console.error(e); });
+  }
+
+  // 今日の申込を、枠ごとにまとめる { "13:00": ["アカウント / キャラ", ...] }
+  function todaySlotGroups() {
+    var t = today();
+    var groups = {};
+    RS.raid.accounts.forEach(function (a) {
+      charsOf(a.id).forEach(function (c) {
+        var rec = RS.raid.slots[skey(a.id, c.name)];
+        if (!rec || rec.date !== t) return;
+        (groups[rec.slot] || (groups[rec.slot] = [])).push((a.name || "(無題)") + " / " + c.name);
+      });
+    });
+    return groups;
+  }
+
+  function fireNotice(slot, lines) {
+    var title = slot + "のレイドまであと" + NOTIFY_LEAD_MIN + "分";
+    var body = lines.join("\n");
+
+    // OSの通知(背面・最小化中でも表示。音なし・クリックするまで残る)
+    if ("Notification" in window && Notification.permission === "granted") {
+      try {
+        var n = new Notification(title, { body: body, silent: true, requireInteraction: true, tag: "raid-" + today() + "-" + slot });
+        n.onclick = function () {
+          try { window.focus(); } catch (e) {}
+          n.close();
+        };
+      } catch (e) { console.error(e); }
+    }
+    // alert(背面のタブではChromeが保留し、開いたときに表示されることがある)
+    setTimeout(function () { alert(title + "\n\n" + body); }, 0);
+  }
+
+  function checkNotify() {
+    if (!RS.raidNotifyOn || !RS.raid) return;
+    var now = new Date();
+    var nowMin = now.getHours() * 60 + now.getMinutes();
+    var t = today();
+    var groups = todaySlotGroups();
+
+    Object.keys(groups).forEach(function (slot) {
+      var key = t + "|" + slot;
+      if (notified[key]) return;
+      var p = slot.split(":");
+      var slotMin = (+p[0]) * 60 + (+p[1]);
+      var fireAt = slotMin - NOTIFY_LEAD_MIN;
+      if (nowMin < fireAt) return;           // まだ早い
+      notified[key] = true;                  // 同じ日の同じ枠は1回だけ
+      if (nowMin >= slotMin) return;         // 枠の時刻を過ぎている場合は通知しない
+      // 通知の時刻(枠の4分前)を過ぎてから記録した枠は通知しない
+      if (nowMin > fireAt) return;
+      fireNotice(slot, groups[slot]);
+    });
+  }
+
+  function startNotifyTimer() {
+    if (notifyTimer) return;
+    notifyTimer = setInterval(checkNotify, NOTIFY_CHECK_MS);
+  }
+
+  // 通知のオン・オフ。オンにするとき、ブラウザの許可を求める
+  function toggleNotify() {
+    if (RS.raidNotifyOn) {
+      RS.raidNotifyOn = false;
+      paintNotifyBtn();
+      saveNotifySetting();
+      return;
+    }
+    RS.raidNotifyOn = true;
+    paintNotifyBtn();
+    saveNotifySetting();
+
+    // 現時点で既に4分前を過ぎている枠は、通知しない(オンにした直後の誤通知を防ぐ)
+    var now = new Date();
+    var nowMin = now.getHours() * 60 + now.getMinutes();
+    var groups = todaySlotGroups();
+    Object.keys(groups).forEach(function (slot) {
+      var p = slot.split(":");
+      if (nowMin > (+p[0]) * 60 + (+p[1]) - NOTIFY_LEAD_MIN) notified[today() + "|" + slot] = true;
+    });
+
+    if (!("Notification" in window)) {
+      alert("このブラウザはOSの通知に対応していないため、alertのみ表示します。");
+    } else if (Notification.permission === "default") {
+      Notification.requestPermission().then(function (p) {
+        if (p !== "granted") alert("通知が許可されませんでした。alertのみ表示します。\n(ブラウザのサイトの設定で、通知を許可できます)");
+      });
+    } else if (Notification.permission === "denied") {
+      alert("ブラウザで通知がブロックされています。alertのみ表示します。\n(アドレスバーのサイト設定から、通知を許可できます)");
+    }
+  }
+
+  // 起動時に保存済みの設定を読み込む(main.js から呼ぶ)
+  RS.loadNotifySetting = function () {
+    return RS.idbRun("readonly", function (s) { return s.get(NOTIFY_KEY); }).then(function (v) {
+      RS.raidNotifyOn = v === true;
+    });
+  };
+
   /* ================= アカウントセクション・キャラカード ================= */
   function buildBossRow(c, b, card) {
     var row = el("div", "rboss");
@@ -616,6 +734,7 @@
     renderSlots();
     renderAccounts();
     refreshAllTotals();
+    paintNotifyBtn();
     RS.fitAll();
   };
 
@@ -667,6 +786,7 @@
     RS.hideToast();
     RS.raid = RS.defaultRaid();
     RS.raidBulkAccountId = "";
+    notified = {};
     $("raidBulkName").value = "";
     growRaidBulk();
     $("raidAccountName").value = "";
@@ -679,7 +799,7 @@
   RS.requestRaidReset = function () {
     RS.openConfirm({
       title: "レイドのデータを初期化しますか?",
-      text: "レイドのすべてのデータ(アカウント、キャラクター、回数、今日の申込の記録、追加したボス)を削除し、ボスを「骸骨王」「ドラゴート」「ソメル・ノチェス」「ケルベロス」の初期状態に戻します。週課のデータは消えません。この操作は元に戻せません。必要であれば先にエクスポートしてください。",
+      text: "レイドのすべてのデータ(アカウント、キャラクター、回数、今日の申込の記録、追加したボス)を削除し、ボスを「骸骨王」「ドラゴート」「ソメル・ノチェス」「ケルベロス」の初期状態に戻します。週課のデータは消えません。通知のオン・オフの設定は変わりません。この操作は元に戻せません。必要であれば先にエクスポートしてください。",
       okLabel: "初期化",
       onOk: resetRaid
     });
@@ -691,6 +811,8 @@
     $("raidBulkAdd").addEventListener("click", bulkAdd);
     $("raidBossAdd").addEventListener("click", addBoss);
     $("raidSlotsClear").addEventListener("click", requestSlotsClear);
+    $("raidNotifyBtn").addEventListener("click", toggleNotify);
+    startNotifyTimer();
 
     $("raidBulkAccount").addEventListener("change", function () {
       RS.raidBulkAccountId = $("raidBulkAccount").value;
