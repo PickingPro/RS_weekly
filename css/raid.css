@@ -148,7 +148,6 @@
 .slots-head h2 { margin: 0; font-size: 1.15rem; color: var(--c); }
 .slots-note { font-size: .78rem; color: var(--muted); }
 #raidSlotsClear {
-  margin-left: auto;
   cursor: pointer;
   padding: 7px 16px;
   font-size: .85rem;
@@ -160,6 +159,27 @@
   white-space: nowrap;
 }
 #raidSlotsClear:hover { filter: brightness(1.12); }
+
+/* 通知のオン・オフ(右寄せ。申込をクリアの左隣) */
+#raidNotifyBtn {
+  margin-left: auto;
+  cursor: pointer;
+  padding: 7px 16px;
+  font-size: .85rem;
+  font-weight: 700;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid rgba(255,255,255,.3);
+  border-radius: 8px;
+  white-space: nowrap;
+}
+#raidNotifyBtn:hover { background: rgba(255,255,255,.1); }
+#raidNotifyBtn.on {
+  color: #fff;
+  background: linear-gradient(135deg, #2fb67c, #1f8f9a);
+  border-color: transparent;
+}
+
 #raidSlotList {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));

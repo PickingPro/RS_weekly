@@ -50,13 +50,14 @@
       })
       .then(function (raid) {
         RS.raid = raid ? RS.normalizeRaid(raid) : RS.defaultRaid();
+        return RS.loadNotifySetting();   // 通知のオン・オフ(保存済みの設定)
       })
       .catch(function (e) {
         // 読み込めない場合、既存データを上書きしないよう保存を無効にする
         console.error(e);
         RS.db = null;
-        RS.state = RS.defaultState();
-        RS.raid = RS.defaultRaid();
+        RS.state = RS.state || RS.defaultState();
+        RS.raid = RS.raid || RS.defaultRaid();
         alert("IndexedDBを利用できないため、データの保存・復元ができません。ブラウザの設定を確認してください。");
       })
       .then(function () {
