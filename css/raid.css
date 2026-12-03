@@ -160,9 +160,8 @@
 }
 #raidSlotsClear:hover { filter: brightness(1.12); }
 
-/* 通知のオン・オフ(右寄せ。申込をクリアの左隣) */
-#raidNotifyBtn {
-  margin-left: auto;
+/* 申込一覧・通知のボタン(右寄せ。申込をクリアの左隣) */
+#raidSlotsListBtn, #raidNotifyBtn {
   cursor: pointer;
   padding: 7px 16px;
   font-size: .85rem;
@@ -173,7 +172,8 @@
   border-radius: 8px;
   white-space: nowrap;
 }
-#raidNotifyBtn:hover { background: rgba(255,255,255,.1); }
+#raidSlotsListBtn { margin-left: auto; }
+#raidSlotsListBtn:hover, #raidNotifyBtn:hover { background: rgba(255,255,255,.1); }
 #raidNotifyBtn.on {
   color: #fff;
   background: linear-gradient(135deg, #2fb67c, #1f8f9a);
@@ -217,6 +217,64 @@
 .slot-text { font-size: .85rem; font-weight: 700; color: var(--c); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .slot-row.old .slot-text, .slot-row.old .slot-select { opacity: .45; }
 .slot-row.old .slot-text { font-weight: 400; }
+
+/* 申込一覧ダイアログ */
+#slotModal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0,0,0,.6);
+  backdrop-filter: blur(3px);
+}
+#slotModal.open { display: flex; }
+.slot-dialog {
+  display: flex;
+  flex-direction: column;
+  max-width: 520px;
+  max-height: 85vh;
+}
+.slot-dialog h2 { margin-bottom: 4px; }
+.slot-summary { margin: 0 0 12px; font-size: .85rem; color: var(--muted); }
+.slot-list-body {
+  flex: 1;
+  min-height: 0;
+  margin-bottom: 16px;
+  padding-right: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.slot-group { margin-bottom: 12px; }
+.slot-group:last-child { margin-bottom: 0; }
+.slot-group-time {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #3fa9f5;
+  font-variant-numeric: tabular-nums;
+}
+.slot-entry {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 5px 4px;
+  border-top: 1px dashed rgba(255,255,255,.1);
+  font-size: .9rem;
+}
+.slot-entry-who { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.slot-entry-acc { color: var(--muted); }
+.slot-entry-date { flex: none; font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.slot-entry.old { opacity: .5; }
+#slotClose {
+  color: var(--text);
+  background: transparent;
+  border: 1px solid rgba(255,255,255,.25);
+}
+#slotClose:hover { background: rgba(255,255,255,.08); }
 
 /* レイドのアカウントセクション(週課と同じ2列) */
 #raidView { margin-top: 0; }
