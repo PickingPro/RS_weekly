@@ -1,4 +1,4 @@
-// 確認ダイアログ・複製ダイアログ・ヘルプダイアログ・トースト(元に戻す)
+// 確認ダイアログ・複製ダイアログ・申込一覧ダイアログ・ヘルプダイアログ・トースト(元に戻す)
 (function () {
   "use strict";
 
@@ -7,6 +7,7 @@
 
   var modal = $("modal");
   var dupModal = $("dupModal");
+  var slotModal = $("slotModal");
   var helpModal = $("helpModal");
   var modalAction = null;
   var dupAction = null;
@@ -17,6 +18,7 @@
   function syncScrollLock() {
     var open = modal.classList.contains("open") ||
       dupModal.classList.contains("open") ||
+      slotModal.classList.contains("open") ||
       helpModal.classList.contains("open");
     document.documentElement.classList.toggle("modal-open", open);
   }
@@ -65,6 +67,43 @@
   RS.closeDup = function () {
     dupModal.classList.remove("open");
     dupAction = null;
+    syncScrollLock();
+  };
+
+  /* ---------- 申込一覧ダイアログ(レイド) ---------- */
+  // groups: [{ time, entries: [{ account, name, dateText, old }] }]、total: 全件数
+  RS.openSlotList = function (groups, total) {
+    var body = $("slotListBody");
+    body.innerHTML = "";
+
+    $("slotSummary").textContent = total ? "全" + total + "件(時間順)" : "";
+
+    if (!total) {
+      body.appendChild(el("p", "raid-empty-hint", "申込の記録はありません。"));
+    } else {
+      groups.forEach(function (g) {
+        var box = el("div", "slot-group");
+        box.appendChild(el("h3", "slot-group-time", g.time));
+        g.entries.forEach(function (en) {
+          var row = el("div", "slot-entry" + (en.old ? " old" : ""));
+          var who = el("span", "slot-entry-who");
+          who.appendChild(el("span", "slot-entry-acc", en.account + " / "));
+          who.appendChild(document.createTextNode(en.name));
+          row.appendChild(who);
+          if (en.dateText) row.appendChild(el("span", "slot-entry-date", en.dateText));
+          box.appendChild(row);
+        });
+        body.appendChild(box);
+      });
+    }
+
+    slotModal.classList.add("open");
+    syncScrollLock();
+    $("slotClose").focus();
+  };
+
+  RS.closeSlotList = function () {
+    slotModal.classList.remove("open");
     syncScrollLock();
   };
 
@@ -132,6 +171,12 @@
       if (e.target === dupModal) RS.closeDup();
     });
 
+    // 申込一覧ダイアログ
+    $("slotClose").addEventListener("click", RS.closeSlotList);
+    slotModal.addEventListener("click", function (e) {
+      if (e.target === slotModal) RS.closeSlotList();
+    });
+
     $("helpBtn").addEventListener("click", RS.openHelp);
     $("helpClose").addEventListener("click", RS.closeHelp);
     helpModal.addEventListener("click", function (e) {
@@ -147,6 +192,7 @@
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
         if (helpModal.classList.contains("open")) RS.closeHelp();
+        if (slotModal.classList.contains("open")) RS.closeSlotList();
         if (dupModal.classList.contains("open")) RS.closeDup();
         if (modal.classList.contains("open")) RS.closeModal();
       }

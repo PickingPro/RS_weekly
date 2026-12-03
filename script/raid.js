@@ -499,6 +499,36 @@
     });
   }
 
+  /* ================= 申込一覧ダイアログ(時間順・アカウント名とキャラ名を併記) ================= */
+  function openSlotList() {
+    var t = today();
+    var byTime = {};
+    var total = 0;
+
+    // アカウントの登録順 → キャラの登録順に走査する(同じ枠の中の並びはこの順になる)
+    RS.raid.accounts.forEach(function (a) {
+      charsOf(a.id).forEach(function (c) {
+        var rec = RS.raid.slots[skey(a.id, c.name)];
+        if (!rec) return;
+        var old = rec.date !== t;
+        var p = rec.date.split("-");
+        (byTime[rec.slot] || (byTime[rec.slot] = [])).push({
+          account: a.name || "(無題)",
+          name: c.name,
+          dateText: old ? (+p[1]) + "/" + (+p[2]) : "",   // 昨日以前の記録だけ日付を出す
+          old: old
+        });
+        total++;
+      });
+    });
+
+    // 枠の時間順(SLOTSは 00:10, 01:00 … 23:00 の昇順)
+    var groups = SLOTS.filter(function (s) { return byTime[s]; }).map(function (s) {
+      return { time: s, entries: byTime[s] };
+    });
+    RS.openSlotList(groups, total);
+  }
+
   /* ================= 申込の通知(枠の4分前・音なし) ================= */
   function paintNotifyBtn() {
     var b = $("raidNotifyBtn");
@@ -811,6 +841,7 @@
     $("raidBulkAdd").addEventListener("click", bulkAdd);
     $("raidBossAdd").addEventListener("click", addBoss);
     $("raidSlotsClear").addEventListener("click", requestSlotsClear);
+    $("raidSlotsListBtn").addEventListener("click", openSlotList);
     $("raidNotifyBtn").addEventListener("click", toggleNotify);
     startNotifyTimer();
 
